@@ -1,0 +1,12 @@
+/bin/
+/data/
+/tmp/
+*.exe
+*.test
+*.out
+.DS_Store
+.env
+.env.*
+!.env.example
+coverage.html
+graphify-out/

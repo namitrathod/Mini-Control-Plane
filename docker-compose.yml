@@ -1,0 +1,21 @@
+services:
+  mcp:
+    build: .
+    ports:
+      - "8080:8080"
+    environment:
+      MCP_LISTEN: ":8080"
+      MCP_DATA_DIR: /data
+      MCP_HOST_IP: host.docker.internal
+      MCP_ADVERTISE_HOST: 127.0.0.1
+      MCP_LLM_API_KEY: ${MCP_LLM_API_KEY:-}
+      MCP_LLM_BASE_URL: ${MCP_LLM_BASE_URL:-https://api.openai.com/v1}
+      MCP_LLM_MODEL: ${MCP_LLM_MODEL:-gpt-4o-mini}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - mcp-data:/data
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+volumes:
+  mcp-data:

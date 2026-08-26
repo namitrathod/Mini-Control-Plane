@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Mini Control Plane</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <span class="mark"></span>
+      <div>
+        <h1>Mini Control Plane</h1>
+        <p>Dedicated tenancy for any containerized service</p>
+      </div>
+    </div>
+    <div class="status-line">
+      <span id="health-pill" class="pill unknown">checking docker</span>
+    </div>
+  </header>
+
+  <main>
+    <section class="panel">
+      <h2>Provision tenant</h2>
+      <p class="lede">Pick a catalog service, or paste a Dockerfile / compose file and let the agent generate the spec.</p>
+
+      <div class="catalog" id="catalog"></div>
+
+      <form id="provision-form" class="grid">
+        <label>Tenant name
+          <input name="name" required placeholder="acme-prod" autocomplete="off" />
+        </label>
+        <label>Service
+          <select name="service" id="service-select">
+            <option value="redis">redis</option>
+            <option value="postgres">postgres</option>
+            <option value="custom">custom (from agent spec)</option>
+          </select>
+        </label>
+        <label>Replicas
+          <input name="replicas" type="number" min="1" max="5" value="1" />
+        </label>
+        <button type="submit" id="provision-btn">Provision</button>
+      </form>
+    </section>
+
+    <section class="panel">
+      <h2>Agent</h2>
+      <p class="lede">Point the control plane at a Dockerfile, docker-compose.yml, or OpenAPI snippet. Heuristic parsing always works; set <code>MCP_LLM_API_KEY</code> to use an LLM.</p>
+      <textarea id="agent-input" rows="10" placeholder="FROM redis:7-alpine&#10;EXPOSE 6379&#10;VOLUME /data"></textarea>
+      <div class="row">
+        <select id="agent-source">
+          <option value="auto">auto-detect</option>
+          <option value="dockerfile">dockerfile</option>
+          <option value="compose">compose</option>
+          <option value="openapi">openapi</option>
+        </select>
+        <button type="button" id="generate-btn">Generate spec</button>
+        <button type="button" id="use-spec-btn" class="ghost" disabled>Use spec for custom tenant</button>
+      </div>
+      <pre id="agent-out" class="out hidden"></pre>
+    </section>
+
+    <section class="panel wide">
+      <div class="row spread">
+        <h2>Tenants</h2>
+        <button type="button" id="refresh-btn" class="ghost">Refresh</button>
+      </div>
+      <div id="tenants" class="tenants"></div>
+    </section>
+  </main>
+
+  <footer>
+    A small-scale exploration of the control-plane-as-a-service pattern — not a substitute for what Omnistrate runs in production.
+  </footer>
+  <script src="app.js"></script>
+</body>
+</html>

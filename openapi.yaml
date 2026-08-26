@@ -1,0 +1,187 @@
+openapi: 3.0.3
+info:
+  title: Mini Control Plane
+  version: "0.1.0"
+  description: |
+    Small-scale control-plane-as-a-service API. Provisions isolated dedicated
+    tenant instances of a containerized service (Redis, Postgres, or a generated spec).
+servers:
+  - url: http://127.0.0.1:8080
+paths:
+  /health:
+    get:
+      summary: Liveness
+      responses:
+        "200":
+          description: ok
+  /ready:
+    get:
+      summary: Docker readiness
+      responses:
+        "200":
+          description: ready
+        "503":
+          description: docker unreachable
+  /v1/catalog:
+    get:
+      summary: Builtin service specs
+      responses:
+        "200":
+          description: catalog
+  /v1/agent/generate:
+    post:
+      summary: Generate a ServiceSpec from Dockerfile, compose, or OpenAPI
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GenerateRequest"
+      responses:
+        "200":
+          description: generated spec
+  /v1/tenants:
+    get:
+      summary: List tenants
+      responses:
+        "200":
+          description: tenants
+    post:
+      summary: Provision a tenant
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateTenantRequest"
+      responses:
+        "201":
+          description: created
+  /v1/tenants/{id}:
+    get:
+      summary: Get tenant
+      parameters:
+        - $ref: "#/components/parameters/TenantID"
+      responses:
+        "200":
+          description: tenant
+        "404":
+          description: not found
+    delete:
+      summary: Teardown tenant
+      parameters:
+        - $ref: "#/components/parameters/TenantID"
+      responses:
+        "200":
+          description: deleted
+  /v1/tenants/{id}/start:
+    post:
+      summary: Set desired phase Running
+      parameters:
+        - $ref: "#/components/parameters/TenantID"
+      responses:
+        "200":
+          description: tenant
+  /v1/tenants/{id}/stop:
+    post:
+      summary: Set desired phase Stopped
+      parameters:
+        - $ref: "#/components/parameters/TenantID"
+      responses:
+        "200":
+          description: tenant
+  /v1/tenants/{id}/scale:
+    post:
+      summary: Change replica count
+      parameters:
+        - $ref: "#/components/parameters/TenantID"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [replicas]
+              properties:
+                replicas:
+                  type: integer
+                  minimum: 1
+                  maximum: 5
+      responses:
+        "200":
+          description: tenant
+components:
+  parameters:
+    TenantID:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+  schemas:
+    CreateTenantRequest:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+        service:
+          type: string
+          description: redis | postgres | custom
+        replicas:
+          type: integer
+          default: 1
+        spec:
+          $ref: "#/components/schemas/ServiceSpec"
+        wait:
+          type: boolean
+          default: true
+    GenerateRequest:
+      type: object
+      required: [content]
+      properties:
+        source:
+          type: string
+          enum: [auto, dockerfile, compose, openapi]
+        content:
+          type: string
+        service_name:
+          type: string
+    ServiceSpec:
+      type: object
+      properties:
+        name:
+          type: string
+        image:
+          type: string
+        command:
+          type: array
+          items:
+            type: string
+        env:
+          type: object
+          additionalProperties:
+            type: string
+        ports:
+          type: array
+          items:
+            type: object
+            properties:
+              container_port:
+                type: integer
+              protocol:
+                type: string
+              name:
+                type: string
+        volume_path:
+          type: string
+        credential_env:
+          type: string
+        resources:
+          type: object
+          properties:
+            memory_mb:
+              type: integer
+            nano_cpus:
+              type: integer
+              format: int64

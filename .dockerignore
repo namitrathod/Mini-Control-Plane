@@ -1,0 +1,6 @@
+data/
+bin/
+.git/
+graphify-out/
+*.exe
+.env
